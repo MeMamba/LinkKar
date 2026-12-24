@@ -1,0 +1,52 @@
+name: Java CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare source tree if initial bundle is present
+        run: |
+          set -euo pipefail
+          if [ -f source-bundle.zip ] && [ ! -d src ]; then
+            python3 - <<'PY'
+          from pathlib import PurePosixPath
+          from zipfile import ZipFile
+          with ZipFile('source-bundle.zip') as archive:
+              entries = archive.namelist()
+              assert len(entries) == 19
+              for name in entries:
+                  path = PurePosixPath(name)
+                  assert not path.is_absolute() and '..' not in path.parts and path.parts[0] in ('src','scripts')
+              assert archive.testzip() is None
+              archive.extractall('.')
+          PY
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven unit and integration tests
+        run: mvn --batch-mode verify
+      - name: Start PostgreSQL and Redis stack
+        run: |
+          printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > .env
+          docker compose up -d --build
+      - name: API smoke test
+        run: python3 scripts/smoke-test.py
+      - name: Verify Redis was used
+        run: test "$(docker compose exec -T redis redis-cli --scan --pattern 'linkkar:rate:*' | wc -l)" -gt 0
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs app
+      - name: Stop test stack
+        if: always()
+        run: docker compose down -v
