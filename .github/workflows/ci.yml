@@ -1,38 +1,59 @@
-name: One-time LinkKar source restore
+name: Java CI
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  restore:
-    if: github.repository == 'MeMamba/LinkKar' && github.ref == 'refs/heads/main' && github.actor == 'MeMamba'
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Restore only the approved source bundle to this repository
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven unit and integration tests
         run: |
-          set -euo pipefail
-          test -f source-bundle.zip
-          test ! -d src
-          echo '497c2111a6d8b8d9e3da679dae04f718039945056af2ee56344bbbd89d9e48e0  source-bundle.zip' | sha256sum -c -
-          python3 - <<'PY'
-          from pathlib import PurePosixPath
-          from zipfile import ZipFile
-          with ZipFile('source-bundle.zip') as archive:
-              entries = archive.namelist()
-              assert len(entries) == 19
-              for name in entries:
-                  path = PurePosixPath(name)
-                  assert not path.is_absolute() and '..' not in path.parts and path.parts[0] in ('src','scripts')
-              assert archive.testzip() is None
-              archive.extractall('.')
-          PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- src scripts
-          git rm -- source-bundle.zip
-          git commit -m 'Restore reviewed LinkKar Java source and tests'
-          git push origin HEAD:main
+          cat > "$RUNNER_TEMP/linkkar-maven-settings.xml" <<'SETTINGS'
+          <settings>
+            <mirrors><mirror>
+              <id>google-maven-central</id>
+              <name>Google Cloud Maven Central mirror</name>
+              <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror></mirrors>
+          </settings>
+          SETTINGS
+          mvn --batch-mode --settings "$RUNNER_TEMP/linkkar-maven-settings.xml" verify
+      - name: Build runtime image from the tested jar
+        run: |
+          docker build -t linkkar-ci:local -f - target <<'DOCKERFILE'
+          FROM eclipse-temurin:21-jre-alpine
+          WORKDIR /app
+          RUN addgroup -S app && adduser -S app -G app
+          COPY linkkar-1.0.0.jar /app/linkkar.jar
+          USER app
+          EXPOSE 8080
+          ENTRYPOINT ["java","-jar","/app/linkkar.jar"]
+          DOCKERFILE
+      - name: Start PostgreSQL and Redis stack
+        run: |
+          printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > .env
+          printf 'services:\n  app:\n    image: linkkar-ci:local\n' > ci.compose.yml
+          docker compose -f compose.yml -f ci.compose.yml up -d --no-build
+      - name: API smoke test
+        run: python3 scripts/smoke-test.py
+      - name: Verify Redis was used
+        run: test "$(docker compose -f compose.yml -f ci.compose.yml exec -T redis redis-cli --scan --pattern 'linkkar:rate:*' | wc -l)" -gt 0
+      - name: Logs on failure
+        if: failure()
+        run: if [ -f .env ] && [ -f ci.compose.yml ]; then docker compose -f compose.yml -f ci.compose.yml logs app; fi
+      - name: Stop test stack
+        if: always()
+        run: if [ -f .env ] && [ -f ci.compose.yml ]; then docker compose -f compose.yml -f ci.compose.yml down -v; fi
