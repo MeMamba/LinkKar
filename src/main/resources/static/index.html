@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Shorten, manage and understand your links with LinkKar.">
+<title>LinkKar — Link management</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">↗</span>Link<span>Kar</span></a><nav><button id="report-open" class="ghost">Report a link</button><button id="logout" hidden class="secondary">Sign out</button></nav></header>
+<main>
+<section id="auth" class="auth">
+  <div class="hero"><div class="eyebrow"><span class="dot"></span> LINK MANAGEMENT</div><h1>Big links.<br><em>Less friction.</em></h1><p>Shorten any URL, create memorable aliases, and see how your audience interacts with your links.</p>
+    <div class="preview"><span class="muted small">YOUR LINK</span><div class="preview-url">https://example.com/your/very/long/link</div><div class="arrow">↓</div><div class="preview-result"><span>linkkar / <b>launch</b></span><span class="pill">Shortened</span></div></div>
+    <p class="small muted">Secure access · Link expiration · Click analytics</p></div>
+  <div class="panel auth-panel"><div class="tabs"><button id="tab-register" class="tab selected">Create account</button><button id="tab-login" class="tab">Sign in</button></div>
+    <h2 id="auth-title">Get started</h2><p id="auth-subtitle" class="muted">Create your free LinkKar workspace.</p>
+    <form id="auth-form"><label id="name-label">Name<input id="name" placeholder="Your name" autocomplete="name" maxlength="80" required></label>
+      <label>Email address<input id="email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="254"></label>
+      <label>Password<input id="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="At least 12 characters" required></label>
+      <button id="auth-submit" class="primary full" type="submit">Create account <span>→</span></button><p id="auth-error" class="message" role="alert"></p></form></div>
+</section>
+<section id="dashboard" hidden>
+  <div class="workspace-head"><div><div class="eyebrow"><span class="dot"></span> YOUR WORKSPACE</div><h1>My links</h1><p class="muted" id="greeting">Manage and track your short links.</p></div><button id="refresh" class="secondary">↻ Refresh</button></div>
+  <div class="stats"><div class="stat"><span>Links on this page</span><strong id="total-links">—</strong></div><div class="stat"><span>Active on this page</span><strong id="active-links">—</strong></div><div class="stat"><span>Clicks on this page</span><strong id="total-clicks">—</strong></div></div>
+  <div class="panel composer"><h2>Create a short link</h2><form id="create-form">
+      <label>Destination URL<input id="destination" type="url" placeholder="https://example.com/your-long-url" maxlength="2048" required></label>
+      <div class="form-row"><label>Custom alias <span class="optional">optional</span><input id="alias" placeholder="e.g. portfolio" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}"></label>
+      <label>Expires<select id="expiry"><option value="">Never</option><option value="1">In 1 day</option><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="365">In 1 year</option></select></label>
+      <button class="primary" type="submit" id="create-submit">Shorten link <span>↗</span></button></div><p id="create-message" class="message" role="status"></p></form></div>
+  <div class="dashboard-grid"><section class="panel links-panel"><div class="panel-head"><div><h2>All links</h2><p class="muted small">Select a link to see its analytics.</p></div><input id="search" type="search" aria-label="Search current page" placeholder="Search page"></div><div id="links" class="links" aria-live="polite"></div><div class="pagination"><button id="prev" class="secondary" disabled>← Previous</button><span id="page-label" class="muted small">Page 1</span><button id="next" class="secondary" disabled>Next →</button></div></section>
+    <aside class="panel analytics"><div class="panel-head"><h2>Click analytics</h2><select id="range" aria-label="Analytics date range"><option value="7">7 days</option><option value="30">30 days</option></select></div><div id="analytics-empty" class="empty">Select a link to view its click history.</div><div id="analytics-content" hidden><p id="analytics-code" class="small muted"></p><strong id="analytics-total">0</strong><p class="small muted">Lifetime clicks</p><canvas id="chart" width="480" height="230" aria-label="Daily click chart"></canvas><div id="daily-summary" class="small muted"></div></div><p id="analytics-error" class="message" role="alert"></p></aside></div>
+</section>
+</main>
+<footer><span>LinkKar</span><span>Built with Java & Spring Boot</span></footer>
+<dialog id="report-dialog"><form id="report-form"><div class="panel-head"><h2>Report a link</h2><button type="button" id="report-close" class="ghost">✕</button></div><p class="muted">Report a suspicious short link for review.</p><label>Link code<input id="report-code" placeholder="e.g. portfolio" required maxlength="32"></label><label>Reason<textarea id="report-reason" maxlength="300" required rows="4" placeholder="Why is this link suspicious?"></textarea></label><button class="primary full" type="submit">Submit report</button><p id="report-message" class="message" role="status"></p></form></dialog>
+</body></html>

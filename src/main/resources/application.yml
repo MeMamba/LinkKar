@@ -1,0 +1,51 @@
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+  forward-headers-strategy: none
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/linkkar;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      connection-init-sql: "SET TIME ZONE 'UTC'"
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 2s
+  flyway:
+    enabled: true
+management:
+  health:
+    redis:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+linkkar:
+  redis-enabled: ${REDIS_ENABLED:false}
+  jwt-secret: ${JWT_SECRET:}
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+---
+spring:
+  config:
+    activate:
+      on-profile: production
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+  data:
+    redis:
+      url: ${REDIS_URL}
+linkkar:
+  redis-enabled: true
+  jwt-secret: ${JWT_SECRET}
+  public-base-url: ${PUBLIC_BASE_URL}
+
+management:
+  health:
+    redis:
+      enabled: true
